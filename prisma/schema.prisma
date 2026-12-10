@@ -1,0 +1,655 @@
+// GOOD CHOICE CARS — data model
+// PostgreSQL · Prisma 7 (driver adapter: @prisma/adapter-pg)
+// Conventions: cuid ids, createdAt/updatedAt on every mutable table,
+// soft delete via `deletedAt` where records must remain auditable.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum RoleName {
+  SUPER_ADMIN
+  MANAGER
+  SALES_EXECUTIVE
+  INVENTORY_MANAGER
+  MARKETING_MANAGER
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  COMING_SOON
+  UNDER_INSPECTION
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+  PETROL_CNG
+  LPG
+  HYBRID
+  ELECTRIC
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+  AMT
+  CVT
+  DCT
+}
+
+enum BodyType {
+  HATCHBACK
+  SEDAN
+  SUV
+  COMPACT_SUV
+  MUV
+  COUPE
+  CONVERTIBLE
+  PICKUP
+  VAN
+}
+
+enum ImageCategory {
+  EXTERIOR
+  INTERIOR
+  DASHBOARD
+  ENGINE
+  TYRES
+  CONDITION
+  OTHER
+}
+
+enum DocumentType {
+  RC
+  INSURANCE
+  SERVICE_RECORD
+  INSPECTION_REPORT
+  PUC
+  OTHER
+}
+
+enum EnquiryType {
+  PURCHASE
+  WHATSAPP
+  TEST_DRIVE
+  SHOWROOM_VISIT
+  CALLBACK
+  SELL
+  EXCHANGE
+  FINANCE
+  INSURANCE
+  GENERAL
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  VISIT_SCHEDULED
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  WHATSAPP
+  PHONE
+  WALK_IN
+  INSTAGRAM
+  FACEBOOK
+  GOOGLE
+  REFERRAL
+  OTHER
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewSource {
+  GOOGLE
+  WEBSITE
+  FACEBOOK
+  IN_PERSON
+}
+
+enum NotificationChannel {
+  DASHBOARD
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// ───────────────────────── Access control ─────────────────────────
+
+model Role {
+  id          String       @id @default(cuid())
+  name        RoleName     @unique
+  label       String
+  description String?
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "vehicles.write"
+  label       String
+  description String?
+  roles       Role[]
+  createdAt   DateTime @default(now())
+
+  @@map("permissions")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  assignedEnquiries Enquiry[]              @relation("EnquiryAssignee")
+  followups         EnquiryFollowup[]
+  statusChanges     VehicleStatusHistory[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  vehiclesCreated   Vehicle[]              @relation("VehicleCreatedBy")
+
+  @@index([roleId])
+  @@map("users")
+}
+
+// ─────────────────────────── Inventory ───────────────────────────
+
+model Vehicle {
+  id                    String        @id @default(cuid())
+  stockCode             String        @unique // human-readable vehicle ID, e.g. GCC-V-000042
+  slug                  String        @unique
+  make                  String
+  model                 String
+  variant               String?
+  manufacturingYear     Int?
+  registrationYear      Int?
+  registrationState     String?
+  /// Internal only. Never exposed by public APIs or pages.
+  registrationNumber    String?
+  kmDriven              Int?
+  fuelType              FuelType?
+  transmission          Transmission?
+  engineCc              Int?
+  bodyType              BodyType?
+  exteriorColour        String?
+  interiorColour        String?
+  ownerCount            Int?
+  insuranceValidTill    DateTime?
+  insuranceType         String?
+  registrationValidTill DateTime?
+  serviceHistory        String?
+  accidentDeclaration   String?
+  condition             String?
+  knownDefects          String?
+  /// Asking price in INR (whole rupees). Null renders as "Price on request".
+  price                 Int?
+  /// Previous asking price, used for an honest "Price revised" label.
+  previousPrice         Int?
+  negotiable            Boolean?
+  location              String        @default("Belagavi")
+  status                VehicleStatus @default(AVAILABLE)
+  isFeatured            Boolean       @default(false)
+  isPublished           Boolean       @default(false)
+  isLuxury              Boolean       @default(false)
+  /// Seeded demonstration listing, to be replaced with verified stock.
+  isSample              Boolean       @default(false)
+  rcVerified            Boolean       @default(false)
+  rcVerifiedAt          DateTime?
+  description           String?
+  highlights            String[]
+  seoTitle              String?
+  seoDescription        String?
+  viewCount             Int           @default(0)
+  enquiryCount          Int           @default(0)
+  publishedAt           DateTime?
+  soldAt                DateTime?
+  createdById           String?
+  createdBy             User?         @relation("VehicleCreatedBy", fields: [createdById], references: [id])
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  deletedAt             DateTime?
+
+  images        VehicleImage[]
+  videos        VehicleVideo[]
+  features      VehicleFeature[]
+  inspections   VehicleInspection[]
+  documents     VehicleDocument[]
+  statusHistory VehicleStatusHistory[]
+  enquiries     Enquiry[]
+  testDrives    TestDriveBooking[]
+  favourites    CustomerFavourite[]
+  financeLeads  FinanceEnquiry[]
+  exchangeLeads ExchangeLead[]
+
+  @@index([status, isPublished, deletedAt])
+  @@index([make, model])
+  @@index([price])
+  @@index([manufacturingYear])
+  @@index([kmDriven])
+  @@index([bodyType])
+  @@index([fuelType])
+  @@index([transmission])
+  @@index([isFeatured])
+  @@index([createdAt])
+  @@map("vehicles")
+}
+
+model VehicleImage {
+  id        String        @id @default(cuid())
+  vehicleId String
+  vehicle   Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  url       String
+  publicId  String? // Cloudinary public id, or local path
+  alt       String?
+  category  ImageCategory @default(EXTERIOR)
+  width     Int?
+  height    Int?
+  isCover   Boolean       @default(false)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  @@index([vehicleId, sortOrder])
+  @@map("vehicle_images")
+}
+
+model VehicleVideo {
+  id        String   @id @default(cuid())
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  url       String
+  provider  String? // youtube | cloudinary | instagram
+  title     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([vehicleId])
+  @@map("vehicle_videos")
+}
+
+model VehicleFeature {
+  id        String  @id @default(cuid())
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  group     String  @default("General") // Comfort, Safety, Infotainment …
+  label     String
+
+  @@index([vehicleId])
+  @@map("vehicle_features")
+}
+
+model VehicleInspection {
+  id            String    @id @default(cuid())
+  vehicleId     String
+  vehicle       Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  /// Only completed inspections are ever presented to customers.
+  completed     Boolean   @default(false)
+  inspectedAt   DateTime?
+  inspectorName String?
+  summary       String?
+  reportUrl     String?
+  isPublic      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([vehicleId])
+  @@map("vehicle_inspections")
+}
+
+model VehicleDocument {
+  id         String       @id @default(cuid())
+  vehicleId  String
+  vehicle    Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  type       DocumentType
+  title      String
+  url        String
+  isPublic   Boolean      @default(false)
+  verified   Boolean      @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@index([vehicleId, type])
+  @@map("vehicle_documents")
+}
+
+model VehicleStatusHistory {
+  id          String         @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  fromStatus  VehicleStatus?
+  toStatus    VehicleStatus
+  note        String?
+  changedById String?
+  changedBy   User?          @relation(fields: [changedById], references: [id])
+  createdAt   DateTime       @default(now())
+
+  @@index([vehicleId, createdAt])
+  @@map("vehicle_status_history")
+}
+
+// ───────────────────────────── Leads ─────────────────────────────
+
+/// The master lead record. Typed details live in the 1:1 tables below.
+model Enquiry {
+  id              String      @id @default(cuid())
+  enquiryCode     String      @unique // e.g. GCC-SELL-2026-000123
+  type            EnquiryType
+  status          LeadStatus  @default(NEW)
+  source          LeadSource  @default(WEBSITE)
+  sourcePage      String?
+  name            String
+  phone           String
+  whatsapp        String?
+  email           String?
+  message         String?
+  vehicleId       String?
+  vehicle         Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  assignedToId    String?
+  assignedTo      User?       @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  followUpAt      DateTime?
+  consentContact  Boolean     @default(false)
+  consentWhatsapp Boolean     @default(false)
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  ipHash          String?
+  userAgent       String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+
+  followups     EnquiryFollowup[]
+  testDrive     TestDriveBooking?
+  sellLead      SellCarLead?
+  exchangeLead  ExchangeLead?
+  financeLead   FinanceEnquiry?
+  notifications Notification[]
+
+  @@index([type, status, deletedAt])
+  @@index([createdAt])
+  @@index([assignedToId])
+  @@index([vehicleId])
+  @@index([phone])
+  @@map("enquiries")
+}
+
+model EnquiryFollowup {
+  id             String      @id @default(cuid())
+  enquiryId      String
+  enquiry        Enquiry     @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId       String?
+  author         User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  note           String
+  statusFrom     LeadStatus?
+  statusTo       LeadStatus?
+  nextFollowUpAt DateTime?
+  createdAt      DateTime    @default(now())
+
+  @@index([enquiryId, createdAt])
+  @@map("enquiry_followups")
+}
+
+model TestDriveBooking {
+  id              String    @id @default(cuid())
+  enquiryId       String    @unique
+  enquiry         Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  vehicleId       String?
+  vehicle         Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  isShowroomVisit Boolean   @default(false)
+  preferredDate   DateTime?
+  preferredSlot   String?
+  hasLicence      Boolean?
+  confirmedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([preferredDate])
+  @@map("test_drive_bookings")
+}
+
+model SellCarLead {
+  id                 String        @id @default(cuid())
+  enquiryId          String        @unique
+  enquiry            Enquiry       @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  make               String
+  model              String
+  variant            String?
+  registrationYear   Int?
+  manufacturingYear  Int?
+  kmDriven           Int?
+  fuelType           FuelType?
+  transmission       Transmission?
+  ownerCount         Int?
+  insuranceValidTill DateTime?
+  expectedPrice      Int?
+  city               String?
+  photos             String[]
+  createdAt          DateTime      @default(now())
+
+  @@map("sell_car_leads")
+}
+
+model ExchangeLead {
+  id                 String        @id @default(cuid())
+  enquiryId          String        @unique
+  enquiry            Enquiry       @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  currentMake        String
+  currentModel       String
+  currentVariant     String?
+  currentYear        Int?
+  currentKm          Int?
+  currentFuel        FuelType?
+  currentOwners      Int?
+  photos             String[]
+  desiredVehicleId   String?
+  desiredVehicle     Vehicle?      @relation(fields: [desiredVehicleId], references: [id], onDelete: SetNull)
+  desiredVehicleText String?
+  expectedValue      Int?
+  additionalBudget   Int?
+  transmission       Transmission?
+  createdAt          DateTime      @default(now())
+
+  @@map("exchange_leads")
+}
+
+model FinanceEnquiry {
+  id             String   @id @default(cuid())
+  enquiryId      String   @unique
+  enquiry        Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  vehicleId      String?
+  vehicle        Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  vehiclePrice   Int?
+  downPayment    Int?
+  loanAmount     Int?
+  tenureMonths   Int?
+  interestRate   Float?
+  employmentType String?
+  monthlyIncome  Int?
+  city           String?
+  createdAt      DateTime @default(now())
+
+  @@map("finance_enquiries")
+}
+
+// ───────────────────── Customer engagement ─────────────────────
+
+/// Anonymous favourites (visitor id cookie). Used for demand analytics;
+/// the primary favourites experience lives in the browser (localStorage).
+model CustomerFavourite {
+  id        String   @id @default(cuid())
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  visitorId String
+  email     String?
+  createdAt DateTime @default(now())
+
+  @@unique([vehicleId, visitorId])
+  @@map("customer_favourites")
+}
+
+model VehicleComparison {
+  id         String   @id @default(cuid())
+  visitorId  String?
+  vehicleIds String[]
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("vehicle_comparisons")
+}
+
+// ──────────────────────────── Content ────────────────────────────
+
+model Testimonial {
+  id              String       @id @default(cuid())
+  authorName      String
+  location        String?
+  rating          Int? // 1–5
+  body            String
+  source          ReviewSource @default(GOOGLE)
+  sourceUrl       String?
+  reviewDate      DateTime?
+  photoUrl        String?
+  /// Customer delivery photographs may only be shown with recorded consent.
+  consentObtained Boolean      @default(false)
+  isPublished     Boolean      @default(true)
+  sortOrder       Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  @@index([isPublished, sortOrder])
+  @@map("testimonials")
+}
+
+model Faq {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String   @default("General")
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, category, sortOrder])
+  @@map("faqs")
+}
+
+model BlogPost {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  excerpt        String?
+  /// Markdown-lite body (paragraphs, ## headings, - lists).
+  content        String
+  coverImage     String?
+  author         String     @default("Good Choice Cars")
+  tags           String[]
+  status         PostStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  deletedAt      DateTime?
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
+}
+
+/// Key/value JSON settings: business, hours, social, seo, banners, offers, about.
+model WebsiteSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@map("website_settings")
+}
+
+// ─────────────────────── System & observability ───────────────────────
+
+model Notification {
+  id        String              @id @default(cuid())
+  channel   NotificationChannel
+  status    NotificationStatus  @default(PENDING)
+  type      String // e.g. enquiry.created
+  title     String
+  body      String?
+  recipient String?
+  enquiryId String?
+  enquiry   Enquiry?            @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  userId    String?
+  user      User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  error     String?
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([channel, readAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String // vehicle.update, enquiry.status, settings.update …
+  entity    String
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Atomic counters for human-readable sequential identifiers.
+model Counter {
+  key   String @id
+  value Int    @default(0)
+
+  @@map("counters")
+}
