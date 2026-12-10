@@ -82,6 +82,12 @@ export function TrackRecentlyViewed({ id }: { id: string }) {
   const { push } = useStoredList(STORE_KEYS.recent, 12);
   useEffect(() => {
     push(id);
+    // Count the view server-side (pages are cached, so this is done from the client).
+    const key = `gcc_viewed_${id}`;
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      navigator.sendBeacon?.("/api/vehicles/view", JSON.stringify({ id }));
+    }
   }, [id, push]);
   return null;
 }

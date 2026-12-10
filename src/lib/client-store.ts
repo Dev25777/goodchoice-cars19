@@ -65,4 +65,4 @@ export function useStoredList(key: string, max = 50) {
 }
 
 export const STORE_KEYS = { favourites: "gcc_favourites", compare: "gcc_compare", recent: "gcc_recent" } as const;
-export const COMPARE_MAX = 4;
+export { COMPARE_MAX } from "./labels";

@@ -208,18 +208,21 @@ export async function similarVehicles(v: PublicVehicle, take = 3): Promise<Vehic
   );
 }
 
-export async function inventoryFacets(): Promise<{ makes: { make: string; models: string[] }[]; years: number[]; locations: string[] }> {
-  const build = (rows: { make: string; model: string; manufacturingYear: number | null; location: string }[]) => {
+export type Facets = { makes: { make: string; models: string[] }[]; years: number[]; locations: string[]; colours: string[] };
+
+export async function inventoryFacets(): Promise<Facets> {
+  const build = (rows: { make: string; model: string; manufacturingYear: number | null; location: string; exteriorColour: string | null }[]) => {
     const byMake = new Map<string, Set<string>>();
     for (const r of rows) byMake.set(r.make, (byMake.get(r.make) ?? new Set()).add(r.model));
     return {
       makes: [...byMake.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([make, models]) => ({ make, models: [...models].sort() })),
       years: [...new Set(rows.map((r) => r.manufacturingYear).filter((y): y is number => y != null))].sort((a, b) => b - a),
       locations: [...new Set(rows.map((r) => r.location))].sort(),
+      colours: [...new Set(rows.map((r) => r.exteriorColour?.trim()).filter((c): c is string => !!c))].sort(),
     };
   };
   return withFallback(
-    async () => build(await prisma.vehicle.findMany({ where: publicBase(), select: { make: true, model: true, manufacturingYear: true, location: true } })),
+    async () => build(await prisma.vehicle.findMany({ where: publicBase(), select: { make: true, model: true, manufacturingYear: true, location: true, exteriorColour: true } })),
     () => build(sampleInventory()),
     "inventoryFacets",
   );

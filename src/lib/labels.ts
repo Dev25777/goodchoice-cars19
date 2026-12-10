@@ -116,3 +116,5 @@ export const ROLE_LABELS = {
   MARKETING_MANAGER: "Marketing Manager",
 } as const;
 export type RoleKey = keyof typeof ROLE_LABELS;
+
+export const COMPARE_MAX = 4;
