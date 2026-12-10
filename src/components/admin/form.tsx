@@ -1,13 +1,14 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
+import { startTransition, type FormEvent, type ReactNode } from "react";
 import type { ActionState } from "@/lib/admin-types";
 import { btnGold, input, label as labelCls } from "./ui";
 import { cn } from "@/lib/utils";
 
-export function Submit({ children, className, pendingText = "Saving…" }: { children: ReactNode; className?: string; pendingText?: string }) {
-  const { pending } = useFormStatus();
+export function Submit({ children, className, pendingText = "Saving…", pending: forced }: { children: ReactNode; className?: string; pendingText?: string; pending?: boolean }) {
+  const status = useFormStatus();
+  const pending = forced ?? status.pending;
   return (
     <button type="submit" disabled={pending} className={cn(btnGold, className)}>
       {pending ? pendingText : children}
@@ -60,4 +61,16 @@ export function ConfirmButton({ children, message, className }: { children: Reac
       {children}
     </button>
   );
+}
+
+/**
+ * Submit handler that keeps the user's input on validation errors
+ * (React 19 resets uncontrolled forms after a form `action` completes).
+ */
+export function keepValues(dispatch: (fd: FormData) => void) {
+  return (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => dispatch(fd));
+  };
 }

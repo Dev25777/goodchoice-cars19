@@ -118,3 +118,13 @@ export const ROLE_LABELS = {
 export type RoleKey = keyof typeof ROLE_LABELS;
 
 export const COMPARE_MAX = 4;
+
+export const DOC_TYPES = ["RC", "INSURANCE", "SERVICE_RECORD", "INSPECTION_REPORT", "PUC", "OTHER"] as const;
+export const DOC_TYPE_LABELS: Record<(typeof DOC_TYPES)[number], string> = {
+  RC: "Registration certificate",
+  INSURANCE: "Insurance",
+  SERVICE_RECORD: "Service record",
+  INSPECTION_REPORT: "Inspection report",
+  PUC: "PUC certificate",
+  OTHER: "Other",
+};
