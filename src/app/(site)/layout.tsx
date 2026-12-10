@@ -6,6 +6,7 @@ import { CompareTray } from "@/components/site/compare-tray";
 import { JsonLd } from "@/components/site/json-ld";
 import { autoDealerJsonLd } from "@/lib/seo";
 import Link from "next/link";
+import { ServiceWorkerRegister } from "@/components/site/sw-register";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const { business: b, banner } = await getSettings();
@@ -23,6 +24,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <FloatingWhatsApp number={b.whatsapp} />
       <CompareTray />
       <JsonLd data={autoDealerJsonLd(b)} />
+      <ServiceWorkerRegister />
     </>
   );
 }
