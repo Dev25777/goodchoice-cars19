@@ -10,9 +10,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Vehicle photo batches and documents are uploaded through server actions.
+    serverActions: { bodySizeLimit: "60mb" },
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    qualities: [75, 90],
   },
   async headers() {
     return [
