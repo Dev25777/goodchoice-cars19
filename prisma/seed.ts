@@ -54,6 +54,13 @@ async function main() {
     const v = await prisma.vehicle.upsert({ where: { slug: s.slug }, update: {}, create: { slug: s.slug, ...data, createdAt } });
     const hasHistory = await prisma.vehicleStatusHistory.count({ where: { vehicleId: v.id } });
     if (!hasHistory) await prisma.vehicleStatusHistory.create({ data: { vehicleId: v.id, toStatus: "AVAILABLE", note: "Seeded sample listing" } });
+    // Representative studio image (not the actual car) until real photographs are uploaded
+    const hasImage = await prisma.vehicleImage.count({ where: { vehicleId: v.id } });
+    if (!hasImage) {
+      await prisma.vehicleImage.create({
+        data: { vehicleId: v.id, url: `/images/cars/${s.slug}.webp`, publicId: `representative/${s.slug}`, alt: `${s.make} ${s.model} (representative image)`, isCover: true, width: 1600, height: 1000 },
+      });
+    }
   }
   await prisma.$executeRaw`INSERT INTO counters ("key","value") VALUES ('vehicle', ${SAMPLE_VEHICLES.length}) ON CONFLICT ("key") DO UPDATE SET "value" = GREATEST(counters."value", EXCLUDED."value")`;
 

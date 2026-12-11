@@ -44,6 +44,7 @@ export function VehicleCard({ v, priority = false, className }: { v: VehicleCard
           )}
           {priceRevised && <span className="bg-gold px-2.5 py-1 text-[0.6rem] font-semibold tracking-[0.2em] text-obsidian uppercase">Price revised</span>}
         </div>
+        {v.cover && v.isSample && <span className="absolute right-4 bottom-3 bg-obsidian/70 px-2 py-1 text-[0.56rem] tracking-[0.24em] text-white/75 uppercase">Representative image</span>}
         {!v.cover && <span className="absolute right-4 bottom-3 text-[0.58rem] tracking-[0.28em] text-mist/70 uppercase">Photographs to follow</span>}
       </Link>
 

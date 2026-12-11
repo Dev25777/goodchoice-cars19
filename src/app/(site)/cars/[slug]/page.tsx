@@ -84,7 +84,7 @@ export default async function VehiclePage({ params }: Props) {
 
             {v.isSample && (
               <p className="mt-6 border-l-2 border-gold/60 bg-gold/[0.04] px-5 py-4 text-sm leading-relaxed text-white/75">
-                This listing is being finalised. Photographs, full specifications and the price will be published once our team has verified them. Message us for the latest details on this car.
+                This listing is being finalised. The photograph shown is a representative image of this model, not the actual car. Real photographs, full specifications and the price will be published once our team has verified them. Message us for the latest details on this car.
               </p>
             )}
 

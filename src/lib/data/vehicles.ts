@@ -64,7 +64,7 @@ export function sampleInventory(): PublicVehicle[] {
     negotiable: null, location: "Belagavi", status: "AVAILABLE", isFeatured: s.isFeatured, isLuxury: false, isSample: true,
     rcVerified: false, rcVerifiedAt: null, description: s.description, highlights: [], seoTitle: null, seoDescription: null,
     publishedAt: new Date(now - s.daysAgo * 86_400_000).toISOString(), createdAt: new Date(now - s.daysAgo * 86_400_000).toISOString(),
-    soldAt: null, images: [], videos: [], features: [], inspection: null, documents: [],
+    soldAt: null, images: [{ id: `sample-img-${i + 1}`, url: `/images/cars/${s.slug}.webp`, alt: `${s.make} ${s.model} (representative image)`, category: "EXTERIOR", isCover: true }], videos: [], features: [], inspection: null, documents: [],
   }));
 }
 
