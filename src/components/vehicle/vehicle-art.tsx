@@ -9,9 +9,9 @@ type Profile = { body: string; glass: string; pillars: string; belt: string; whe
 
 const PROFILES: Record<"hatch" | "sedan" | "suv", Profile> = {
   hatch: {
-    body: "M150 340 L146 300 Q148 270 168 258 L190 200 Q196 186 214 182 L420 176 Q446 176 466 192 L540 252 Q600 260 640 272 Q664 280 668 300 L670 330 Q668 342 650 344 L612 344 A52 52 0 0 0 508 344 L290 344 A52 52 0 0 0 186 344 L158 344 Q150 344 150 340 Z",
-    glass: "M206 206 Q210 196 222 195 L408 191 Q428 191 442 203 L494 246 L198 250 Z",
-    pillars: "M330 193 L328 249",
+    body: "M150 340 L146 300 Q148 272 166 256 L204 198 Q214 183 236 181 L414 176 Q442 176 462 192 L540 252 Q600 260 640 272 Q664 280 668 300 L670 330 Q668 342 650 344 L612 344 A52 52 0 0 0 508 344 L290 344 A52 52 0 0 0 186 344 L158 344 Q150 344 150 340 Z",
+    glass: "M220 207 Q227 195 241 194 L404 190 Q424 190 438 202 L494 246 L196 250 Z",
+    pillars: "M334 192 L332 249",
     belt: "M172 262 L520 258 Q590 264 646 280",
     wheels: [238, 560],
     r: 44,
@@ -61,7 +61,7 @@ export function VehicleArt({
   const uid = `va-${id.replace(/[^a-z0-9]/gi, "")}`;
   const ground = 344 + p.r;
   return (
-    <svg viewBox="0 0 800 500" className={className} role="img" aria-label={`${make} ${model} — illustration, photographs to follow`} preserveAspectRatio="xMidYMid slice">
+    <svg viewBox={showCaption ? "0 0 800 500" : "70 110 660 412"} className={className} role="img" aria-label={`${make} ${model} — illustration, photographs to follow`} preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id={`${uid}-spot`} cx="50%" cy="38%" r="62%">
           <stop offset="0" stopColor="#24272c" />

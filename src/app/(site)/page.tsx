@@ -100,12 +100,12 @@ export default async function HomePage() {
         <section className="border-y border-line bg-graphite/40 py-28 sm:py-36" aria-labelledby="collections-heading">
           <div className="container-site">
             <SectionHeading eyebrow="Collections" title={<span id="collections-heading">Browse by <Em>the way you drive</Em></span>} />
-            <ul className="mt-16 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-16 grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-4">
               {collections.map((c, i) => {
                 const meta = COLLECTIONS[c.key];
                 const href = c.key === "luxury" ? "/luxury" : c.key === "recent" ? "/recently-added" : `/cars?collection=${c.key}`;
                 return (
-                  <li key={c.key} className="bg-obsidian">
+                  <li key={c.key} className="border-r border-b border-line bg-obsidian">
                     <Link href={href} className="group flex h-full min-h-56 flex-col justify-between p-8 transition-colors duration-700 hover:bg-graphite">
                       <span className="flex items-start justify-between">
                         <span className="font-serif text-lg text-gold/80 italic tabular">{String(i + 1).padStart(2, "0")}</span>

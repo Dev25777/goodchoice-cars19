@@ -76,7 +76,7 @@ export function VehicleCard({ v, priority = false, className }: { v: VehicleCard
         <div className="mt-auto flex items-end justify-between gap-4 pt-7">
           <div>
             <p className="text-[0.62rem] tracking-[0.22em] text-mist uppercase">Asking price</p>
-            <p className={cn("mt-1 font-display tabular", v.price != null ? "text-2xl font-light text-white" : "text-base text-white/80")}>{formatPrice(v.price)}</p>
+            <p className={cn("mt-1 font-display tabular", v.price != null ? "text-2xl font-light text-white" : "text-base whitespace-nowrap text-white/80")}>{formatPrice(v.price)}</p>
           </div>
           <div className="relative z-10 flex items-center gap-2">
             <a

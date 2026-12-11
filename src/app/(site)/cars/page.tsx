@@ -102,7 +102,7 @@ export default async function CarsPage({ searchParams }: Props) {
             <div className="mt-8">
               <InventoryGrid
                 items={items}
-                cols={3}
+                cols={2}
                 empty={
                   <>
                     <p className="font-display text-2xl font-light text-white">No cars match these filters right now.</p>

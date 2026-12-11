@@ -11,7 +11,7 @@ export function Footer({ b }: { b: BusinessSettings }) {
     <footer className="no-print relative border-t border-line bg-obsidian pt-24 pb-10">
       <div className="container-site">
         <div className="grid gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-3">
             <Logo />
             <p className="mt-8 max-w-sm font-serif text-2xl leading-snug text-white/90 italic">{b.tagline}</p>
             <div className="mt-8 flex gap-6 text-[0.72rem] tracking-[0.2em] uppercase">
@@ -42,7 +42,7 @@ export function Footer({ b }: { b: BusinessSettings }) {
             </dl>
           </address>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-4">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-5">
             {(["explore", "services", "company"] as const).map((group) => (
               <div key={group}>
                 <p className="eyebrow">{group}</p>
